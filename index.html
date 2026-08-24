@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Two Project Images · horizontal & tap to open</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #f5f7fb;
+      font-family: 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+
+    .gallery-wrapper {
+      max-width: 900px;
+      width: 100%;
+      background: #ffffff;
+      border-radius: 2.5rem;
+      box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.25);
+      padding: 2rem 1.5rem;
+      transition: box-shadow 0.2s;
+    }
+
+    .gallery-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 1.5rem;
+      padding: 0 0.25rem;
+    }
+
+    .gallery-header h2 {
+      font-weight: 600;
+      font-size: 1.8rem;
+      letter-spacing: -0.02em;
+      color: #0b1a33;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .gallery-header h2 small {
+      font-weight: 400;
+      font-size: 1rem;
+      color: #5b6f8c;
+      margin-left: 0.5rem;
+    }
+
+    .scroll-hint {
+      font-size: 0.9rem;
+      color: #6c7e9c;
+      background: #eef2f7;
+      padding: 0.4rem 1rem;
+      border-radius: 30px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    /* horizontal scroller */
+    .scroller {
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 0.75rem 0.25rem 1.5rem 0.25rem;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      scrollbar-color: #b0c4de #e6ecf5;
+      border-radius: 28px;
+    }
+
+    .scroller::-webkit-scrollbar {
+      height: 8px;
+    }
+
+    .scroller::-webkit-scrollbar-track {
+      background: #e6ecf5;
+      border-radius: 20px;
+    }
+
+    .scroller::-webkit-scrollbar-thumb {
+      background: #b0c4de;
+      border-radius: 20px;
+      transition: background 0.2s;
+    }
+
+    .scroller::-webkit-scrollbar-thumb:hover {
+      background: #8aa3c9;
+    }
+
+    .project-grid {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 2rem;
+      width: max-content;
+      padding: 0.5rem 0.25rem;
+    }
+
+    /* each project card — exactly two, but can scroll if needed */
+    .project-card {
+      flex: 0 0 auto;
+      width: 320px;
+      background: #fafcff;
+      border-radius: 28px;
+      box-shadow: 0 8px 18px rgba(0, 20, 40, 0.06);
+      transition: transform 0.2s, box-shadow 0.2s;
+      border: 1px solid rgba(209, 222, 240, 0.4);
+      overflow: hidden;
+      padding: 0.9rem 0.9rem 1.2rem 0.9rem;
+      backdrop-filter: blur(2px);
+    }
+
+    .project-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 16px 28px -8px rgba(0, 32, 64, 0.12);
+      border-color: #cbd9f0;
+    }
+
+    /* image container – click opens overlay */
+    .image-trigger {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 22px;
+      overflow: hidden;
+      background: #eef3fa;
+      cursor: pointer;
+      transition: box-shadow 0.2s;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+    }
+
+    .image-trigger img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 22px;
+      background: #dce3ed;
+      pointer-events: none; /* so click goes to container */
+    }
+
+    .project-label {
+      margin-top: 0.9rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 0.2rem;
+    }
+
+    .project-label h3 {
+      font-weight: 600;
+      font-size: 1.2rem;
+      color: #13273f;
+      letter-spacing: -0.02em;
+    }
+
+    .project-label span {
+      background: #e3ebf7;
+      color: #1f3b5c;
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 0.25rem 0.7rem;
+      border-radius: 40px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .project-desc {
+      font-size: 0.85rem;
+      color: #40607e;
+      margin-top: 0.25rem;
+      padding: 0 0.2rem;
+      opacity: 0.8;
+    }
+
+    /* ---- OVERLAY (fullscreen image) ---- */
+    .overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(10, 18, 32, 0.88);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      padding: 1.5rem;
+      cursor: pointer;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .overlay.open {
+      display: flex;
+    }
+
+    .overlay img {
+      max-width: 90vw;
+      max-height: 85vh;
+      object-fit: contain;
+      border-radius: 28px;
+      box-shadow: 0 30px 60px rgba(0, 0, 0, 0.6);
+      background: #111;
+      transition: transform 0.2s;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .overlay .close-btn {
+      position: absolute;
+      top: 1.8rem;
+      right: 2rem;
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: white;
+      font-size: 2.2rem;
+      width: 3.4rem;
+      height: 3.4rem;
+      border-radius: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: 0.2s;
+      font-weight: 300;
+      line-height: 1;
+    }
+
+    .overlay .close-btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+      transform: scale(1.02);
+    }
+
+    .overlay .caption {
+      position: absolute;
+      bottom: 2.5rem;
+      left: 0;
+      right: 0;
+      text-align: center;
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 1.1rem;
+      font-weight: 400;
+      padding: 0 1rem;
+      pointer-events: none;
+      text-shadow: 0 2px 12px rgba(0,0,0,0.5);
+    }
+
+    @keyframes fadeIn {
+      0% { opacity: 0; transform: scale(0.96); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    @media (max-width: 740px) {
+      .gallery-wrapper {
+        padding: 1.25rem 0.75rem;
+        border-radius: 2rem;
+      }
+
+      .project-card {
+        width: 260px;
+        padding: 0.6rem 0.6rem 0.9rem 0.6rem;
+      }
+
+      .gallery-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.6rem;
+      }
+
+      .gallery-header h2 {
+        font-size: 1.5rem;
+      }
+
+      .scroll-hint {
+        font-size: 0.75rem;
+        padding: 0.2rem 0.8rem;
+      }
+
+      .project-label h3 {
+        font-size: 1rem;
+      }
+
+      .overlay .close-btn {
+        top: 1.2rem;
+        right: 1.2rem;
+        width: 2.8rem;
+        height: 2.8rem;
+        font-size: 1.8rem;
+      }
+
+      .overlay img {
+        max-height: 75vh;
+      }
+    }
+
+    @media (max-width: 580px) {
+      .project-card {
+        width: 200px;
+      }
+    }
+
+    .credit {
+      margin-top: 1.8rem;
+      font-size: 0.8rem;
+      color: #7b8ea8;
+      text-align: center;
+      border-top: 1px solid #e2eaf5;
+      padding-top: 1.2rem;
+      width: 100%;
+      max-width: 900px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="gallery-wrapper">
+  <div class="gallery-header">
+    <h2>
+       projects
+      <small>· Tap to open</small>
+    </h2>
+    <div class="scroll-hint">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      scroll horizontally
+    </div>
+  </div>
+
+  <!-- horizontal scroller — exactly TWO project cards -->
+  <div class="scroller" id="scroller">
+    <div class="project-grid" id="projectGrid">
+      <!-- project 1 -->
+      <div class="project-card" data-project="1">
+        <div class="image-trigger" data-img="p2.png" data-title="Project Aurora">
+          <img src="p2.png" alt="Project Aurora" loading="lazy">
+        </div>
+        <div class="project-label">
+          <h3>Project 1</h3>
+          <span>UI/UX</span>
+        </div>
+        
+      </div>
+
+      <!-- project 2 — second picture beside the first -->
+      <div class="project-card" data-project="2">
+        <div class="image-trigger" data-img="p1.png" data-title="Project Cascade">
+          <img src="p1.png" alt="Project Cascade" loading="lazy">
+        </div>
+        <div class="project-label">
+          <h3>Project 2</h3>
+          <span>mobile</span>
+        </div>
+        
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="credit">
+  <span>tap any image to open full view · </span>
+  <span>scroll horizontally if needed</span>
+</div>
+
+<!-- OVERLAY -->
+<div class="overlay" id="imageOverlay">
+  <img id="overlayImg" src="" alt="project preview">
+  <div class="close-btn" id="closeOverlayBtn">✕</div>
+  <div class="caption" id="overlayCaption">Project name</div>
+</div>
+
+<script>
+  (function() {
+    const overlay = document.getElementById('imageOverlay');
+    const overlayImg = document.getElementById('overlayImg');
+    const overlayCaption = document.getElementById('overlayCaption');
+    const closeBtn = document.getElementById('closeOverlayBtn');
+
+    // all image triggers (exactly two)
+    const triggers = document.querySelectorAll('.image-trigger');
+
+    // open overlay with image
+    function openOverlay(imgSrc, title) {
+      overlayImg.src = imgSrc;
+      overlayImg.alt = title || 'Project image';
+      overlayCaption.textContent = title || '';
+      overlay.classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeOverlay() {
+      overlay.classList.remove('open');
+      document.body.style.overflow = '';
+    }
+
+    // attach click event to each trigger
+    triggers.forEach(trigger => {
+      trigger.addEventListener('click', function(e) {
+        e.stopPropagation();
+        const imgSrc = this.getAttribute('data-img');
+        const title = this.getAttribute('data-title') || 'Project';
+        if (imgSrc) {
+          openOverlay(imgSrc, title);
+        } else {
+          // fallback: use the img inside
+          const img = this.querySelector('img');
+          if (img) {
+            openOverlay(img.src, title);
+          }
+        }
+      });
+    });
+
+    // close on overlay background click
+    overlay.addEventListener('click', function(e) {
+      if (e.target === this) {
+        closeOverlay();
+      }
+    });
+
+    // close on close button
+    closeBtn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      closeOverlay();
+    });
+
+    // close on Escape key
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape' && overlay.classList.contains('open')) {
+        closeOverlay();
+      }
+    });
+
+    // prevent overlay image click from closing
+    overlayImg.addEventListener('click', function(e) {
+      e.stopPropagation();
+    });
+  })();
+</script>
+
+</body>
+</html>
